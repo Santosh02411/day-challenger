@@ -90,6 +90,8 @@ summary{cursor:pointer;color:var(--mu)}
 .wk i{display:block;width:100%;background:#4aa8e8;border-radius:4px 4px 0 0;min-height:2px}
 .wk div.cur i{background:#1d4ed8}
 .hd{margin:16px 0 2px;font-size:13px}
+.tp{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tp select,.tp input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px}
 .hr2{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:13px;color:var(--mu)}
 .hr2 button{background:none;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:12px;min-height:38px}
 .hr2 button.dng{border-color:#c0392b;color:#e5584a}
@@ -148,11 +150,11 @@ summary{cursor:pointer;color:var(--mu)}
 <div class="wk" id="wk"></div>
 <div class="stats s" id="wst" style="margin-top:16px"></div>
 <h2><span>Study history</span></h2>
-<div class="set" style="margin:0 0 6px"><label class="note">Start<br><input type="datetime-local" id="hs"></label><label class="note">End<br><input type="datetime-local" id="he"></label><button id="hadd">Add session</button><button id="hcan" hidden>Cancel edit</button></div>
+<div class="set" style="margin:0 0 6px"><label class="note">Start<br><span class="tp" id="hs" role="group"></span></label><label class="note">End<br><span class="tp" id="he" role="group"></span></label><button id="hadd">Add session</button><button id="hcan" hidden>Cancel edit</button></div>
 <p class="note" id="hmsg">Forgot to start the stopwatch? Add the session here. For an overnight session, set the end to the next day.</p>
 <div id="hist"></div><button class="ic" id="hmore" style="width:auto;padding:0 14px;margin-top:10px" hidden>Show older days</button>
 <h2><span>Reminder</span></h2>
-<div class="set"><input type="time" id="rtime" aria-label="Reminder time"><button id="rset">Set study reminder</button></div>
+<div class="set"><span class="tp" id="rtime" role="group" aria-label="Reminder time"></span><button id="rset">Set study reminder</button></div>
 <p class="note" id="rnote">Reminders only fire while the app is open or in a background tab. Browsers do not deliver timed notifications to a closed web app without a push server.</p>
 </div>
 <details id="set">
@@ -164,7 +166,7 @@ summary{cursor:pointer;color:var(--mu)}
   <button id="imp">Restore from JSON</button>
   <button id="rem">Notifications</button><button id="exS">Sessions CSV</button><button id="exD">Daily study CSV</button>
  </div>
- <div class="set" style="margin-top:8px"><input type="time" id="rtime2" aria-label="Check-in reminder time"><button id="rset2">Set check-in reminder</button><button id="inst" hidden>Install app</button></div>
+ <div class="set" style="margin-top:8px"><span class="tp" id="rtime2" role="group" aria-label="Check-in reminder time"></span><button id="rset2">Set check-in reminder</button><button id="inst" hidden>Install app</button></div>
 <div class="note" id="cfm"></div>
 <p class="note">Install: use the Install button when it appears, or on iPhone open in Safari, tap Share, then Add to Home Screen. Installing and offline caching only work from a hosted copy that includes the PWA files.</p>
 <input type="file" id="file" accept="application/json,.json" hidden>
@@ -322,6 +324,17 @@ $('rem').onclick=function(){
 setInterval(function(){var n=new Date();if(n.getFullYear()!==now.getFullYear()||dk(n)!==dk(now)){now=n;vy=n.getFullYear();vm=n.getMonth();render()}},60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var n=new Date();if(dk(n)!==dk(now)){now=n;vy=n.getFullYear();vm=n.getMonth()}render()}});
 
+/* 12-hour time picker: replaces the browser's own time inputs, which follow the device's 12/24h setting */
+function t12(v){var a=v.split(':'),H=+a[0];return (H%12||12)+':'+a[1]+' '+(H>=12?'PM':'AM')}
+function mkTP(id,withDate){var el=$(id),h=document.createElement('select'),m=document.createElement('select'),a=document.createElement('select'),d=null,i;
+ [[h,'Hour'],[m,'Minute'],[a,'AM or PM']].forEach(function(x){x[0].setAttribute('aria-label',x[1]);x[0].add(new Option('--',''))});
+ for(i=1;i<=12;i++)h.add(new Option(i,i));for(i=0;i<60;i++)m.add(new Option(p(i),i));a.add(new Option('AM','AM'));a.add(new Option('PM','PM'));
+ if(withDate){d=document.createElement('input');d.type='date';d.setAttribute('aria-label','Date');el.appendChild(d)}
+ el.appendChild(h);el.appendChild(m);el.appendChild(a);
+ Object.defineProperty(el,'value',{configurable:true,
+  get:function(){if(h.value===''||m.value===''||a.value==='')return '';var t=p((+h.value)%12+(a.value==='PM'?12:0))+':'+p(+m.value);if(!d)return t;return d.value?d.value+'T'+t:''},
+  set:function(v){if(!v){h.value='';m.value='';a.value='';if(d)d.value='';return}var s=v.split('T'),t=(s[1]||s[0]).split(':'),H=+t[0];if(d&&s[1])d.value=s[0];h.value=H%12||12;m.value=+t[1];a.value=H>=12?'PM':'AM'}})}
+mkTP('rtime');mkTP('rtime2');mkTP('hs',1);mkTP('he',1);
 /* ---------- Study tracker ---------- */
 var SK='daychallenger:sessions',AK='daychallenger:active',RK='daychallenger:reminder';
 var sessions=[],active=null,D={},CNT={},tm=null,ssel=null,sy=new Date().getFullYear(),sm=new Date().getMonth();
@@ -337,7 +350,7 @@ function split(s,e){var o=[],c=s;while(c<e){var d=new Date(c),n=new Date(d.getFu
 function build(){D={};CNT={};sessions.forEach(function(x){var s=Date.parse(x.startTimestamp),e=Date.parse(x.endTimestamp);if(!(e>s))return;CNT[x.dateKey]=(CNT[x.dateKey]||0)+1;split(s,e).forEach(function(g){var o=D[g.k]||(D[g.k]={secs:0,seg:[]});o.secs+=(g.t-g.f)/1000;o.seg.push(g)})})}
 function sec(k){return D[k]?D[k].secs:0}
 function hm(s){s=Math.round(s);return Math.floor(s/3600)+'h '+p(Math.floor(s%3600/60))+'m'}
-function tf(ms){return new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function tf(ms){return new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true})}
 function box(v,l){return '<div><strong>'+v+'</strong>'+l+'</div>'}
 function elapsed(){return active?Math.max(0,Date.now()-active.start):0}
 function tickPaint(){var t=Math.floor(elapsed()/1000);$('clock').textContent=p(Math.floor(t/3600))+' : '+p(Math.floor(t%3600/60))+' : '+p(t%60);
@@ -410,7 +423,7 @@ document.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.
 $('rset').onclick=function(){var v=$('rtime').value,n=$('rnote');if(!v){n.textContent='Pick a time first.';return}
  try{localStorage.setItem(RK,v)}catch(e){}
  if(!('Notification' in window)){n.textContent='Notifications are not supported in this browser. Time saved, but nothing will fire.';return}
- var done=function(r){n.textContent=r==='granted'?'Reminder set for '+v+'. It fires only while this app is open.':'Notifications are blocked, so the reminder will not show.'};
+ var done=function(r){n.textContent=r==='granted'?'Reminder set for '+t12(v)+'. It fires only while this app is open.':'Notifications are blocked, so the reminder will not show.'};
  if(Notification.permission==='default')Notification.requestPermission().then(done);else done(Notification.permission)};
 try{var rv=localStorage.getItem(RK);if(rv)$('rtime').value=rv}catch(e){}
 setInterval(function(){try{var v=localStorage.getItem(RK),n=new Date();if(v&&'Notification' in window&&Notification.permission==='granted'&&v===p(n.getHours())+':'+p(n.getMinutes())&&localStorage.getItem('daychallenger:rfired')!==todayKey()&&!sec(todayKey())){localStorage.setItem('daychallenger:rfired',todayKey());new Notification('Time to study')}}catch(e){}},20000);
@@ -476,7 +489,7 @@ $('file').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var
 // check-in reminder (only fires while the app is open)
 $('rset2').onclick=function(){var v=$('rtime2').value,n=$('snote');if(!v){n.textContent='Pick a time first.';return}try{localStorage.setItem(RK2,v)}catch(e){}
  if(!('Notification' in window)){n.textContent='Notifications are not supported here. The time was saved but nothing will fire.';return}
- var d=function(g){n.textContent=g==='granted'?'Check-in reminder set for '+v+'. It fires only while the app is open.':'Notifications are blocked, so the reminder will not show.'};if(Notification.permission==='default')Notification.requestPermission().then(d);else d(Notification.permission)};
+ var d=function(g){n.textContent=g==='granted'?'Check-in reminder set for '+t12(v)+'. It fires only while the app is open.':'Notifications are blocked, so the reminder will not show.'};if(Notification.permission==='default')Notification.requestPermission().then(d);else d(Notification.permission)};
 try{var r2=localStorage.getItem(RK2);if(r2)$('rtime2').value=r2}catch(e){}
 setInterval(function(){try{var v=localStorage.getItem(RK2),n=new Date(),tk=todayKey();if(v&&'Notification' in window&&Notification.permission==='granted'&&v===p(n.getHours())+':'+p(n.getMinutes())&&localStorage.getItem('daychallenger:rfired2')!==tk&&!days[tk]){localStorage.setItem('daychallenger:rfired2',tk);new Notification('Did you show up today?',{tag:'dc-checkin'})}}catch(e){}},20000);
 // PWA (works only from a hosted copy with sw.js and manifest)
