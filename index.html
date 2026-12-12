@@ -134,10 +134,12 @@ main{touch-action:pan-y pinch-zoom}.ywrap{touch-action:pan-x pan-y pinch-zoom}
  .clock{font-size:clamp(44px,min(16vw,8.5dvh),84px);margin:clamp(14px,3dvh,32px) 0 10px}
  .sw{padding:clamp(22px,3dvh,30px)}.stk b{font-size:clamp(30px,4dvh,40px)}
  .cal,.dow{gap:5px}h2{margin-top:clamp(24px,4dvh,40px)}}
+.vw{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);font-size:13px;line-height:1.45;color:var(--mu)}
 </style>
 </head>
 <body>
 <main>
+<div class="vw" id="vwarn" hidden></div>
 <header>
  <div><h1>DAY CHALLENGER</h1><p class="tag">Show Up. Every Single Day.</p></div>
  <div class="hr"><span class="dots" id="dots" aria-hidden="true"><i class="on"></i><i></i></span><span id="yr"></span><button class="ic" id="thb" aria-label="Switch theme">☀</button><button class="ic" id="gear" aria-label="Settings">⚙</button></div>
@@ -209,6 +211,7 @@ main{touch-action:pan-y pinch-zoom}.ywrap{touch-action:pan-x pan-y pinch-zoom}
  <div class="set" style="margin-top:8px"><span class="tp" id="rtime2" role="group" aria-label="Check-in reminder time"></span><button id="rset2">Set check-in reminder</button><button id="inst" hidden>Install app</button></div>
 <div class="note" id="cfm"></div>
 <p class="note">Install: use the Install button when it appears, or on iPhone open in Safari, tap Share, then Add to Home Screen. Installing and offline caching only work from a hosted copy that includes the PWA files.</p>
+<p class="note" id="vinfo"></p>
 <input type="file" id="file" accept="application/json,.json" hidden>
  <p class="note" id="snote"></p>
 </details>
@@ -572,6 +575,13 @@ function goHome(){if(pushed&&history.length>1)history.back();else location.hash=
   pg.style.transform='translateX('+Math.max(-90,Math.min(90,dx*.45))+'px)';pg.style.opacity=String(1-Math.min(.35,Math.abs(dx)/700))},{passive:true});
  function end(){if(!drag)return;drag=false;var q=pg;q.style.transition='transform .18s ease,opacity .18s ease';q.style.transform='';q.style.opacity='';setTimeout(function(){q.style.transition=''},220)}
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
+
+/* ---------- v6: detect when the browser or a host page forces desktop width ---------- */
+function vchk(){var vv=window.visualViewport,sc=vv?vv.scale:1,emb=window.self!==window.top,
+ wide=matchMedia('(pointer:coarse)').matches&&screen.width>0&&innerWidth>screen.width*1.4;
+ var w=$('vwarn');w.hidden=!wide;if(wide)w.textContent='This page is being laid out at '+innerWidth+' px wide on a phone about '+screen.width+' px wide, which is why it needs zooming. The app itself is not forcing that. It is caused by Chrome\'s Desktop site setting or by the page that embeds the app. Open the app directly in Chrome with Desktop site turned off.';
+ $('vinfo').textContent='Viewport '+innerWidth+'\u00d7'+innerHeight+' CSS px \u00b7 pixel ratio '+(window.devicePixelRatio||1).toFixed(2)+' \u00b7 zoom '+Math.round(sc*100)+'% \u00b7 '+(emb?'embedded in another page':'opened directly')+(matchMedia('(display-mode:standalone)').matches?' \u00b7 installed app':'')}
+vchk();addEventListener('resize',vchk);if(window.visualViewport)visualViewport.addEventListener('resize',vchk);
 
 load(); loadS(); render(); route(); thApply();
 })();
