@@ -115,6 +115,25 @@ button:active{transform:scale(.97)}.cal button:active{transform:scale(.9)}
 @media (hover:none) and (pointer:coarse){.tabs{display:none}.ic{width:44px;height:44px}.bar select{min-height:44px}}
 @media (max-width:640px){main{max-width:none;padding:10px max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left))}
  h1{font-size:16px}.tag{font-size:12px}#go{margin:10px 0 6px;padding:20px 14px;font-size:19px}.sub{margin-bottom:12px}h2{margin:24px 0 8px}.cal,.dow{gap:4px}.stats{gap:14px 10px}.stats strong{font-size:22px}.clock{margin:12px 0 6px}.sw{padding:20px}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overscroll-behavior-x:none}
+main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+header{flex-wrap:wrap;gap:8px 12px}.hr{margin-left:auto;gap:8px}
+.bar select{flex:1 1 0;min-width:0}.bar .sp{display:none}
+#selM,#sM{flex:1.7 1 0}.bar select{padding:8px 4px;text-overflow:clip}
+@media (max-width:360px){.bar{gap:4px}.bar .ic{width:36px!important;min-width:36px}.bar select{font-size:13px;padding:8px 0 8px 4px}}
+@media (orientation:landscape) and (max-height:520px){
+ main{padding-top:8px;padding-bottom:20px}
+ .clock{font-size:clamp(34px,16vh,64px);margin:6px 0 4px}.sst{margin:0 0 8px}.sw,.sw2{padding:14px}.swrow{margin-bottom:14px}
+ #go{padding:16px;margin:8px 0 4px}.stk{margin-top:8px}.sub{margin-bottom:8px}h2{margin:18px 0 6px}
+ .cal,.dow{max-width:560px;margin-left:auto;margin-right:auto}.cal button{aspect-ratio:1.6}}
+main{touch-action:pan-y pinch-zoom}.ywrap{touch-action:pan-x pan-y pinch-zoom}
+/* tall phones (about 20:9): scale the key controls with the real viewport height, not fixed pixels */
+@media (max-width:700px) and (min-height:760px){
+ #go{padding:clamp(22px,3.4dvh,34px) 14px;font-size:clamp(19px,2.6dvh,23px)}
+ .clock{font-size:clamp(44px,min(16vw,8.5dvh),84px);margin:clamp(14px,3dvh,32px) 0 10px}
+ .sw{padding:clamp(22px,3dvh,30px)}.stk b{font-size:clamp(30px,4dvh,40px)}
+ .cal,.dow{gap:5px}h2{margin-top:clamp(24px,4dvh,40px)}}
 </style>
 </head>
 <body>
@@ -439,7 +458,7 @@ var tx=0,ty=0,tg=null;
 document.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tg=e.target},{passive:true});
 document.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
  if(tg&&tg.closest&&tg.closest('.ywrap,#chart,input,select,.swrow,.tp,.wk'))return;
- if(Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<2*Math.abs(dy))return;
+ if(tx<20||tx>innerWidth-20||Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<2*Math.abs(dy))return;
  var s=location.hash==='#study';if(dx<0&&!s)goStudy();else if(dx>0&&s)goHome()},{passive:true});
 // optional reminder (only while the app is open)
 $('rset').onclick=function(){var v=$('rtime').value,n=$('rnote');if(!v){n.textContent='Pick a time first.';return}
@@ -543,6 +562,16 @@ function route(){var s=location.hash==='#study',a=$('p1'),b=$('p2'),sh=s?b:a;if(
  if(s)sRender();ysc()}
 function goStudy(){pushed=true;location.hash='study'}
 function goHome(){if(pushed&&history.length>1)history.back();else location.hash='home'}
+
+/* ---------- v5: page follows the finger during a swipe ---------- */
+(function(){var drag=false,pg=null;
+ document.addEventListener('touchmove',function(e){var t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+  if(tx<20||tx>innerWidth-20||(tg&&tg.closest&&tg.closest('.ywrap,#chart,input,select,.swrow,.tp,.wk')))return;
+  var s=location.hash==='#study';
+  if(!drag){if(Math.abs(dx)>12&&Math.abs(dx)>2*Math.abs(dy)&&(s?dx>0:dx<0)){drag=true;pg=s?$('p2'):$('p1');pg.style.transition='none'}else return}
+  pg.style.transform='translateX('+Math.max(-90,Math.min(90,dx*.45))+'px)';pg.style.opacity=String(1-Math.min(.35,Math.abs(dx)/700))},{passive:true});
+ function end(){if(!drag)return;drag=false;var q=pg;q.style.transition='transform .18s ease,opacity .18s ease';q.style.transform='';q.style.opacity='';setTimeout(function(){q.style.transition=''},220)}
+ document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
 
 load(); loadS(); render(); route(); thApply();
 })();
