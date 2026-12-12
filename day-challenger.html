@@ -96,17 +96,37 @@ summary{cursor:pointer;color:var(--mu)}
 .hr2 button{background:none;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:12px;min-height:38px}
 .hr2 button.dng{border-color:#c0392b;color:#e5584a}
 #cfm button{margin:6px 6px 0 0;background:none;border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--sq:#21262d;--line:#30363d;--tx:#e6edf3;--mu:#8b949e;--g:#238636;--g2:#2ea043;--today:#e6edf3}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#ffffff;--bg2:#f6f8fa;--bg3:#eaeef2;--sq:#ebedf0;--line:#d0d7de;--tx:#1f2328;--mu:#656d76;--g:#2da44e;--g2:#1a7f37;--today:#1f2328}}
+:root[data-theme="light"]{--bg:#ffffff;--bg2:#f6f8fa;--bg3:#eaeef2;--sq:#ebedf0;--line:#d0d7de;--tx:#1f2328;--mu:#656d76;--g:#2da44e;--g2:#1a7f37;--today:#1f2328}
+:root[data-theme="dark"]{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--sq:#21262d;--line:#30363d;--tx:#e6edf3;--mu:#8b949e;--g:#238636;--g2:#2ea043;--today:#e6edf3}
+html.tt,html.tt *{transition:background-color .25s,color .25s,border-color .25s!important}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}.cal button:active{transform:scale(.9)}
+.bar select,.set input,.tp select,.tp input,.set button,.hr2 button,.sw2{background:var(--bg2)}
+.sw2{flex:1;border:2px solid var(--line);border-radius:12px;color:var(--tx);font-weight:700;letter-spacing:.06em;cursor:pointer;font-size:15px}
+.swrow{display:flex;gap:10px;margin-bottom:22px}.swrow .sw{margin:0;flex:2}
+.sst{text-align:center;color:var(--mu);font-size:13px;margin:-4px 0 14px}
+.clock.run{color:#4aa8e8}.clock.pz{color:var(--mu)}
+.stk{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:13px;color:var(--mu)}.stk b{font-size:30px;font-weight:500;color:var(--tx);margin-right:6px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--line);margin-right:4px}.dots i.on{background:var(--g2)}
+.inR{animation:inR .28s ease-out}.inL{animation:inL .28s ease-out}
+@keyframes inR{from{opacity:0;transform:translateX(28px)}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}}
+@media (hover:none) and (pointer:coarse){.tabs{display:none}.ic{width:44px;height:44px}.bar select{min-height:44px}}
+@media (max-width:640px){main{max-width:none;padding:10px max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left))}
+ h1{font-size:16px}.tag{font-size:12px}#go{margin:10px 0 6px;padding:20px 14px;font-size:19px}.sub{margin-bottom:12px}h2{margin:24px 0 8px}.cal,.dow{gap:4px}.stats{gap:14px 10px}.stats strong{font-size:22px}.clock{margin:12px 0 6px}.sw{padding:20px}}
 </style>
 </head>
 <body>
 <main>
 <header>
  <div><h1>DAY CHALLENGER</h1><p class="tag">Show Up. Every Single Day.</p></div>
- <div class="hr"><span id="yr"></span><button class="ic" id="gear" aria-label="Settings">⚙</button></div>
+ <div class="hr"><span class="dots" id="dots" aria-hidden="true"><i class="on"></i><i></i></span><span id="yr"></span><button class="ic" id="thb" aria-label="Switch theme">☀</button><button class="ic" id="gear" aria-label="Settings">⚙</button></div>
 </header>
 
 <nav class="tabs"><button id="t1">Day Challenger</button><button id="t2">Study</button></nav>
 <div id="p1">
+<div class="stk" id="stk"></div>
 <button id="go"></button>
 <p class="sub" id="sub"></p>
 
@@ -132,7 +152,8 @@ summary{cursor:pointer;color:var(--mu)}
 <div id="p2" hidden>
 <div class="st">STUDY MODE</div><p class="tag">FOCUS. TRACK. IMPROVE.</p>
 <div class="clock" id="clock">00 : 00 : 00</div>
-<button class="sw" id="sw">START</button>
+<div class="sst" id="sst">Ready</div>
+<div class="swrow"><button class="sw" id="sw">START</button><button class="sw2" id="sw2" hidden>STOP</button></div>
 <div class="stats s" id="tsum"></div>
 <h2><span>Month</span></h2>
 <div class="bar"><button class="ic" id="sprev" aria-label="Previous month">‹</button><select id="sM" aria-label="Month"></select><select id="sY" aria-label="Year"></select><button class="ic" id="snext" aria-label="Next month">›</button></div>
@@ -223,6 +244,7 @@ function render(){
   var go=$('go'); go.className=done?'done':''; go.textContent=done?'YOU SHOWED UP TODAY ✓':'I SHOWED UP TODAY';
   go.setAttribute('aria-pressed',done);
   $('sub').innerHTML=done?'<button id="undo">Undo today</button>':'One tap. One green square.';
+  var st0=streaks();$('stk').innerHTML='<span><b>'+st0.cur+'</b>day streak</span><span>Longest '+st0.longest+'</span>';
   if(done)$('undo').onclick=function(){toggle(tk)};
 
   // selectors
@@ -375,7 +397,7 @@ function sRender(){
  var tk=todayKey(),a=$('sM');if(!a.options.length)MN.forEach(function(n,i){a.add(new Option(n,i))});a.value=sm;
  var cy=new Date().getFullYear(),lo=cy-5,hi=cy+5;sessions.forEach(function(x){var y=+x.dateKey.slice(0,4);if(y<lo)lo=y;if(y>hi)hi=y});if(sy<lo)lo=sy;if(sy>hi)hi=sy;
  var b=$('sY');b.innerHTML='';for(var y=lo;y<=hi;y++)b.add(new Option(y,y));b.value=sy;
- var w=$('sw');w.className='sw'+(active?' run':'');w.textContent=active?'STOP':'START';loop();
+ var w=$('sw');w.className='sw'+(active?' run':'');w.textContent=active?'PAUSE':(paused?'RESUME':'START');$('sw2').hidden=!active&&!paused;$('sw2').textContent=active?'STOP':'FINISH';$('sst').textContent=active?'Studying':(paused?'Paused':'Ready');$('clock').className='clock'+(active?' run':paused?' pz':'');loop();
  if(!$('leg').innerHTML){var h='Less';for(var i=0;i<=11;i++)h+='<i title="'+LB[i]+'" style="background:'+(i?COL[i]:'var(--sq)')+'"></i>';$('leg').innerHTML=h+'&nbsp; More (hover a square for its range)'}
  var c=$('scal');c.innerHTML='';var off=(new Date(sy,sm,1).getDay()+6)%7;for(i=0;i<off;i++)c.appendChild(document.createElement('i'));
  for(var d=1;d<=dim(sy,sm);d++)(function(d){var k=key(sy,sm,d),bt=document.createElement('button'),t=sec(k);bt.type='button';bt.textContent=d;shade(bt,k);
@@ -416,9 +438,9 @@ $('t1').onclick=function(){location.hash='home'};$('t2').onclick=function(){loca
 var tx=0,ty=0,tg=null;
 document.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tg=e.target},{passive:true});
 document.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
- if(tg&&tg.closest&&tg.closest('.ywrap,#chart,input,select,button.sw'))return;
+ if(tg&&tg.closest&&tg.closest('.ywrap,#chart,input,select,.swrow,.tp,.wk'))return;
  if(Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<2*Math.abs(dy))return;
- var s=location.hash==='#study';if(dx>0&&!s)location.hash='study';else if(dx<0&&s)location.hash='home'},{passive:true});
+ var s=location.hash==='#study';if(dx<0&&!s)goStudy();else if(dx>0&&s)goHome()},{passive:true});
 // optional reminder (only while the app is open)
 $('rset').onclick=function(){var v=$('rtime').value,n=$('rnote');if(!v){n.textContent='Pick a time first.';return}
  try{localStorage.setItem(RK,v)}catch(e){}
@@ -498,7 +520,31 @@ $('inst').onclick=function(){if(dip){dip.prompt();dip=null;$('inst').hidden=true
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').then(function(rg){rg.addEventListener('updatefound',function(){var w=rg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)$('snote').textContent='An update is ready and applies next time you open the app. Your data is not affected.'})})},function(){})}catch(e){}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
-load(); loadS(); render(); route();
+/* ---------- v4: mobile app UI ---------- */
+var PK='daychallenger:paused',paused=false,pushed=false,routed=false;
+try{paused=localStorage.getItem(PK)===todayKey()}catch(e){}
+function sp(){try{paused?localStorage.setItem(PK,todayKey()):localStorage.removeItem(PK)}catch(e){}}
+// Pause saves the running segment as a session; Resume starts a new one. Stop/Finish ends the break.
+var oSw=$('sw').onclick;
+$('sw').onclick=function(){var was=!!active;oSw();if(was&&!active)paused=true;else if(active)paused=false;sp();sRender()};
+$('sw2').onclick=function(){if(active)oSw();paused=false;sp();sRender()};
+// theme
+function curTheme(){return document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark')}
+function thApply(){var t=curTheme(),b=$('thb');b.textContent=t==='dark'?'☀':'☾';b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
+function flip(){var h=document.documentElement;h.classList.add('tt');setTimeout(function(){h.classList.remove('tt')},350)}
+$('thb').onclick=function(){flip();setTheme(curTheme()==='dark'?'light':'dark');thApply()};
+var oT=$('theme').onclick;$('theme').onclick=function(){flip();oT();thApply()};
+// navigation: swipe left = Study, swipe right = Daily; browser/Android back returns to Daily
+function ysc(){var n=new Date(),y=n.getFullYear();[['syg',sy],['yg',vy]].forEach(function(x){var g=$(x[0]),w=g&&g.closest('.ywrap');if(!w||w.offsetParent===null)return;if(x[1]!==y){w.scrollLeft=0;return}var d0=new Date(y,0,1),pad=(d0.getDay()+6)%7,col=Math.floor((pad+Math.floor((n-d0)/864e5))/7);w.scrollLeft=Math.max(0,col*16-w.clientWidth/2)})}
+function route(){var s=location.hash==='#study',a=$('p1'),b=$('p2'),sh=s?b:a;if(!s)pushed=false;a.hidden=s;b.hidden=!s;
+ if(routed){sh.classList.remove('inL','inR');void sh.offsetWidth;sh.classList.add(s?'inR':'inL');window.scrollTo(0,0)}routed=true;
+ $('t1').setAttribute('aria-current',s?'false':'page');$('t2').setAttribute('aria-current',s?'page':'false');
+ var dd=$('dots').children;dd[0].className=s?'':'on';dd[1].className=s?'on':'';
+ if(s)sRender();ysc()}
+function goStudy(){pushed=true;location.hash='study'}
+function goHome(){if(pushed&&history.length>1)history.back();else location.hash='home'}
+
+load(); loadS(); render(); route(); thApply();
 })();
 </script>
 </body>
